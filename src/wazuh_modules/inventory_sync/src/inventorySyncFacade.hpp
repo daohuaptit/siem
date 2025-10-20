@@ -326,7 +326,15 @@ public:
                                 dataString.append(R"("}},)");
                                 dataString.append(
                                     std::string_view((const char*)data->data()->data() + 1, data->data()->size() - 1));
-                                m_indexerConnector->bulkIndex(elementId, data->index()->string_view(), dataString);
+                                const auto version = data->version();
+                                if (version && version->Length() > 0)
+                                {
+                                    m_indexerConnector->bulkIndex(elementId, data->index()->string_view(), dataString, version->string_view());
+                                }
+                                else
+                                {
+                                    m_indexerConnector->bulkIndex(elementId, data->index()->string_view(), dataString);
+                                }
                             }
                             else if (data->operation() == Wazuh::SyncSchema::Operation_Delete)
                             {

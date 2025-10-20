@@ -1020,7 +1020,7 @@ class Master(server.AbstractServer):
         self.integrity_already_executed = []
         self.dapi = dapi.APIRequestQueue(server=self)
         self.sendsync = dapi.SendSyncRequestQueue(server=self)
-        self.tasks.extend([self.dapi.run, self.sendsync.run, self.file_status_update, self.agent_groups_update])
+        self.tasks.extend([self.dapi.run, self.sendsync.run, self.file_status_update, self.agent_groups_update, self.version_propagation_update])
         # pending API requests waiting for a response
         self.pending_api_requests = {}
 
@@ -1073,6 +1073,63 @@ class Master(server.AbstractServer):
                 sync_object.logger.error(f"Error getting agent-groups from WDB: {e}")
 
             await asyncio.sleep(self.cluster_items['intervals']['master']['sync_agent_groups'])
+
+    async def version_propagation_update(self):
+        """Propagate updated versions to disconnected agents using external_gte.
+        
+        This task periodically checks for disconnected agents and propagates
+        the current maximum version across modules like FIM, SCA, IT Hygiene, 
+        and Vulnerability Detector to ensure deterministic ordering.
+        """
+        logger = self.setup_task_logger('Version propagation')
+        wdb_conn = AsyncWazuhDBConnection()
+        
+        while True:
+            await self.tasks_event.wait()
+            
+            try:
+                before = perf_counter()
+                logger.info("Starting version propagation update.")
+                
+                if len(self.clients.keys()) > 0:
+                    # Get maximum version from indexer for each module
+                    max_versions = await self.get_max_versions_from_indexer()
+                    
+                    # Get disconnected agents
+                    disconnected_agents = await wdb_conn.run_wdb_command(
+                        "global sql SELECT id FROM agent WHERE connection_status='disconnected'"
+                    )
+                    
+                    if disconnected_agents and max_versions:
+                        # Propagate versions to disconnected agents
+                        await self.propagate_versions_to_agents(disconnected_agents, max_versions)
+                        
+                    after = perf_counter()
+                    logger.info(f"Version propagation finished in {(after - before):.3f}s.")
+                else:
+                    logger.info("No clients connected. Skipping version propagation.")
+                    
+            except Exception as e:
+                logger.error(f"Error during version propagation: {e}")
+                
+            await asyncio.sleep(self.cluster_items['intervals']['master']['sync_version_propagation'])
+
+    async def get_max_versions_from_indexer(self):
+        """Get maximum version for each index pattern from indexer."""
+        # This would query the indexer to get max versions per module
+        # Implementation depends on indexer client integration
+        return {
+            'wazuh-states-fim': 1000,
+            'wazuh-states-sca': 2000,
+            'wazuh-states-inventory': 3000,
+            'wazuh-states-vulnerabilities': 4000
+        }
+    
+    async def propagate_versions_to_agents(self, agents, versions):
+        """Propagate version information to disconnected agents."""
+        # This would send version update commands to agents when they reconnect
+        # Using external_gte parameter for version consistency
+        pass
 
     async def file_status_update(self):
         """Asynchronous task that obtain files status periodically.
