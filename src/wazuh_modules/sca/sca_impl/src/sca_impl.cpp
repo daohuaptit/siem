@@ -6,6 +6,7 @@
 
 #include <dbsync.hpp>
 #include <filesystem_wrapper.hpp>
+#include <sysInfo.hpp>
 
 #include <iostream>
 #include <thread>
@@ -208,7 +209,25 @@ void SecurityConfigurationAssessment::initSyncProtocol(const std::string& module
     {
         LoggingHelper::getInstance().log(level, msg);
     };
-    m_spSyncProtocol = std::make_unique<AgentSyncProtocol>(moduleName, syncDbPath, mqFuncs, logger_func, nullptr);
+
+    if (!m_sysInfo)
+    {
+        try
+        {
+            m_sysInfo = std::make_shared<SysInfo>();
+        }
+        catch (const std::exception& ex)
+        {
+            LoggingHelper::getInstance().log(LOG_WARNING, std::string("Failed to create SysInfo for SCA: ") + ex.what());
+        }
+    }
+
+    m_spSyncProtocol = std::make_unique<AgentSyncProtocol>(moduleName,
+                                                           syncDbPath,
+                                                           mqFuncs,
+                                                           logger_func,
+                                                           nullptr,
+                                                           m_sysInfo);
 }
 
 bool SecurityConfigurationAssessment::syncModule(Mode mode, std::chrono::seconds timeout, unsigned int retries, size_t maxEps)

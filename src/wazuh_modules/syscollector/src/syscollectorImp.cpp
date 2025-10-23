@@ -1519,7 +1519,12 @@ void Syscollector::initSyncProtocol(const std::string& moduleName, const std::st
     {
         this->m_logFunction(level, msg);
     };
-    m_spSyncProtocol = std::make_unique<AgentSyncProtocol>(moduleName, syncDbPath, mqFuncs, logger_func, nullptr);
+    m_spSyncProtocol = std::make_unique<AgentSyncProtocol>(moduleName,
+                                                           syncDbPath,
+                                                           mqFuncs,
+                                                           logger_func,
+                                                           nullptr,
+                                                           m_spInfo);
 }
 
 bool Syscollector::syncModule(Mode mode, std::chrono::seconds timeout, unsigned int retries, size_t maxEps)

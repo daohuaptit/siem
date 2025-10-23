@@ -156,7 +156,12 @@ void AgentInfoImpl::initSyncProtocol(const std::string& moduleName,
         m_logFunction(level, msg);
     };
 
-    m_spSyncProtocol = std::make_unique<AgentSyncProtocol>(moduleName, syncDbPath, mqFuncs, logger_func, nullptr);
+    m_spSyncProtocol = std::make_unique<AgentSyncProtocol>(moduleName,
+                                                           syncDbPath,
+                                                           mqFuncs,
+                                                           logger_func,
+                                                           nullptr,
+                                                           m_sysInfo);
 
     m_logFunction(LOG_INFO, "Agent-info sync protocol initialized with database: " + syncDbPath);
 }

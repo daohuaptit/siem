@@ -6,6 +6,7 @@
 #include <ifilesystem_wrapper.hpp>
 #include <sca_utils.hpp>
 #include "iagent_sync_protocol.hpp"
+#include <sysInfoInterface.h>
 
 #include <json.hpp>
 
@@ -15,6 +16,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <utility>
 
 /// @brief Type alias for YAML to JSON conversion function
 using YamlToJsonFunc = std::function<nlohmann::json(const std::string&)>;
@@ -78,6 +80,13 @@ class SecurityConfigurationAssessment
         /// @param syncDbPath Path to the sync database
         /// @param mqFuncs Message queue functions
         void initSyncProtocol(const std::string& moduleName, const std::string& syncDbPath, MQ_Functions mqFuncs);
+
+        /// @brief Inject a custom SysInfo provider (primarily for testing)
+        /// @param sysInfo Shared pointer to an ISysInfo implementation
+        void setSysInfoProvider(std::shared_ptr<ISysInfo> sysInfo)
+        {
+            m_sysInfo = std::move(sysInfo);
+        }
 
         /// @brief Synchronize the module
         /// @param mode Synchronization mode
@@ -152,4 +161,7 @@ class SecurityConfigurationAssessment
 
         /// @brief Path to the sync protocol
         std::unique_ptr<IAgentSyncProtocol> m_spSyncProtocol;
+
+        /// @brief Pointer to system information provider
+        std::shared_ptr<ISysInfo> m_sysInfo;
 };

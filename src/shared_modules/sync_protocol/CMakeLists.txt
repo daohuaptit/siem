@@ -93,12 +93,29 @@ target_include_directories(agent_sync_protocol
     ${CMAKE_CURRENT_SOURCE_DIR}/../../
     ${CMAKE_CURRENT_SOURCE_DIR}/../utils/
     ${CMAKE_SOURCE_DIR}/../../headers
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../data_provider/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../external/nlohmann
 )
+
+find_library(SYSINFO_LIB
+  NAMES sysinfo
+  PATHS
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../data_provider/build/lib
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../data_provider/build
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../data_provider/lib
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../data_provider
+  NO_DEFAULT_PATH
+)
+
+if(NOT SYSINFO_LIB)
+  message(FATAL_ERROR "sysinfo library not found. Please build data_provider before building agent_sync_protocol.")
+endif()
 
 target_link_libraries(agent_sync_protocol
   PRIVATE
-  flatbuffers
-  ${CMAKE_CURRENT_SOURCE_DIR}/../../external/sqlite/libsqlite3.a
+    ${SYSINFO_LIB}
+    flatbuffers
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../external/sqlite/libsqlite3.a
 )
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
